@@ -1,6 +1,6 @@
 id = "janosmiko.herdr-claude-commands"
 name = "herdr-claude-commands"
-version = "0.1.0"
+version = "0.1.1"
 min_herdr_version = "0.9.5"
 description = "Copy a shell command, also a multiline one, from the latest Claude Code answers."
 platforms = ["macos", "linux"]

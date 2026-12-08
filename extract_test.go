@@ -57,6 +57,16 @@ func TestExtractCommands(t *testing.T) {
 			want: []string{"npm ci", "npm test", "make lint"},
 		},
 		{
+			name: "bang prefix of a fenced command is stripped",
+			text: "```\n! herdr plugin install x \\\n  --flag\n```",
+			want: []string{"herdr plugin install x \\\n  --flag"},
+		},
+		{
+			name: "run as a noun before a number is not a command",
+			text: "The workflow (run `48000811547`) is running. Then run `herdr server reload-config`.",
+			want: []string{"herdr server reload-config"},
+		},
+		{
 			name: "unclosed fence runs to the end",
 			text: "Run `! first`.\n```bash\necho partial",
 			want: []string{"first", "echo partial"},
