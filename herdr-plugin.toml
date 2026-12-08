@@ -1,0 +1,21 @@
+id = "janosmiko.herdr-claude-commands"
+name = "herdr-claude-commands"
+version = "0.1.0"
+min_herdr_version = "0.9.5"
+description = "Copy a shell command, also a multiline one, from the latest Claude Code answers."
+platforms = ["macos", "linux"]
+
+[[build]]
+command = ["sh", "scripts/install.sh"]
+
+[[actions]]
+id = "open"
+title = "Claude commands: copy"
+description = "Pick a command from the latest Claude Code answers in the focused pane and copy it."
+command = ["bin/herdr-claude-commands", "open"]
+
+[[panes]]
+id = "picker"
+title = "Claude commands"
+placement = "popup"
+command = ["bin/herdr-claude-commands"]

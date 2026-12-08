@@ -1,0 +1,93 @@
+package main
+
+import (
+	"reflect"
+	"testing"
+)
+
+func TestExtractCommands(t *testing.T) {
+	tests := []struct {
+		name string
+		text string
+		want []string
+	}{
+		{
+			name: "multiline bash fence keeps line continuations",
+			text: "Then run:\n\n```bash\naws ec2 describe-instances \\\n  --region us-east-1 \\\n  --output table\nkubectl get pods -A\n```\n",
+			want: []string{"aws ec2 describe-instances \\\n  --region us-east-1 \\\n  --output table\nkubectl get pods -A"},
+		},
+		{
+			name: "fence without a language counts as a command",
+			text: "```\nmake test\n```",
+			want: []string{"make test"},
+		},
+		{
+			name: "non-shell fence is skipped",
+			text: "```python\nprint(1)\n```\n```go\nfmt.Println()\n```",
+			want: nil,
+		},
+		{
+			name: "indented fence in a list item loses its indent",
+			text: "1. Install:\n   ```sh\n   brew install jq\n     --verbose\n   ```",
+			want: []string{"brew install jq\n  --verbose"},
+		},
+		{
+			name: "tilde fence and info string with extras",
+			text: "~~~zsh title=x\necho hi\n~~~",
+			want: []string{"echo hi"},
+		},
+		{
+			name: "console block keeps only prompt lines",
+			text: "```console\n$ go test ./...\nok  pkg 0.1s\n$ go vet ./...\n```",
+			want: []string{"go test ./...\ngo vet ./..."},
+		},
+		{
+			name: "prompt prefix stripped when every line has it",
+			text: "```bash\n$ cd /tmp\n$ ls\n```",
+			want: []string{"cd /tmp\nls"},
+		},
+		{
+			name: "bang inline code",
+			text: "1. Run `! aws sso login --profile seetickets`\nNext: run `! aws sso login --profile seetickets`.",
+			want: []string{"aws sso login --profile seetickets"},
+		},
+		{
+			name: "dollar inline code and run verb",
+			text: "Try `$ npm ci`, then run `npm test`. Execute `make lint` too. The file `main.go` is fine.",
+			want: []string{"npm ci", "npm test", "make lint"},
+		},
+		{
+			name: "unclosed fence runs to the end",
+			text: "Run `! first`.\n```bash\necho partial",
+			want: []string{"first", "echo partial"},
+		},
+		{
+			name: "inline triple backticks are not a fence",
+			text: "Try ```echo hi``` then `! ls`\n```echo hi``` then `! pwd`\nA ``code with ` inside`` and run `make`",
+			want: []string{"ls", "pwd", "make"},
+		},
+		{
+			name: "tab-indented fence",
+			text: "\t```sh\n\tls\n\t```",
+			want: []string{"ls"},
+		},
+		{
+			name: "blank fence is ignored",
+			text: "```bash\n\n```",
+			want: nil,
+		},
+		{
+			name: "order follows the text and duplicates collapse",
+			text: "Run `! a`.\n```sh\nb\n```\nRun `! a` again.",
+			want: []string{"a", "b"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := extractCommands(tt.text)
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("extractCommands() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
