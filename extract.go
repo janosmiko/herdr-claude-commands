@@ -13,8 +13,9 @@ var shellLangs = map[string]bool{
 }
 
 var (
-	runVerb      = regexp.MustCompile(`(?i)\b(run|execute)\s*:?\s*$`)
-	commandStart = regexp.MustCompile(`^[A-Za-z./~]`)
+	runVerb        = regexp.MustCompile(`(?i)\b(run|execute)\s*:?\s*$`)
+	commandStart   = regexp.MustCompile(`^[A-Za-z./~]`)
+	tableDelimiter = regexp.MustCompile(`^\|?(\s*:?-+:?\s*\|)+\s*(:?-+:?\s*)?$`)
 )
 
 // extractCommands returns the shell commands in one markdown message, in text order.
@@ -22,6 +23,16 @@ func extractCommands(text string) []string {
 	var out []string
 	lines := strings.Split(text, "\n")
 	for i := 0; i < len(lines); i++ {
+		if col := commandColumn(lines, i); col >= 0 {
+			i += 2
+			for ; i < len(lines) && strings.HasPrefix(strings.TrimSpace(lines[i]), "|"); i++ {
+				if cells := tableCells(lines[i]); col < len(cells) {
+					out = append(out, cellCommands(cells[col])...)
+				}
+			}
+			i--
+			continue
+		}
 		indent, marker, lang, ok := openFence(lines[i])
 		if !ok {
 			out = append(out, inlineCommands(lines[i])...)
@@ -110,6 +121,47 @@ func inlineCommands(line string) []string {
 		// "run" is also a noun, as in "(run `48000811547`)", so an ID does not count.
 		case !runVerb.MatchString(line[:s[0]]) || !commandStart.MatchString(code):
 			continue
+		}
+		if code != "" {
+			out = append(out, code)
+		}
+	}
+	return out
+}
+
+// commandColumn returns the "Command" column index of a table header, or -1.
+// A cell has no "run" before its code, so only the column name marks a command.
+// shortcut: needs a leading "|", add pipeless GFM rows if Claude starts using them.
+func commandColumn(lines []string, i int) int {
+	if i+1 >= len(lines) || !strings.HasPrefix(strings.TrimSpace(lines[i]), "|") ||
+		!tableDelimiter.MatchString(strings.TrimSpace(lines[i+1])) {
+		return -1
+	}
+	for c, h := range tableCells(lines[i]) {
+		if strings.Contains(strings.ToLower(h), "command") {
+			return c
+		}
+	}
+	return -1
+}
+
+// tableCells splits a table row. GFM writes a pipe inside a cell as "\|".
+func tableCells(row string) []string {
+	row = strings.TrimSpace(row)
+	row = strings.TrimSuffix(strings.TrimPrefix(row, "|"), "|")
+	cells := strings.Split(strings.ReplaceAll(row, `\|`, "\x00"), "|")
+	for i, c := range cells {
+		cells[i] = strings.ReplaceAll(c, "\x00", "|")
+	}
+	return cells
+}
+
+func cellCommands(cell string) []string {
+	var out []string
+	for _, s := range codeSpans(cell) {
+		code := strings.TrimSpace(cell[s[1]:s[2]])
+		if strings.HasPrefix(code, "! ") || strings.HasPrefix(code, "$ ") {
+			code = strings.TrimSpace(code[2:])
 		}
 		if code != "" {
 			out = append(out, code)

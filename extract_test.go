@@ -57,6 +57,16 @@ func TestExtractCommands(t *testing.T) {
 			want: []string{"npm ci", "npm test", "make lint"},
 		},
 		{
+			name: "command column of a table",
+			text: "| Task | Command | Expected |\n|---|:---:|---|\n| `cc-7` | `python3 /tmp/a.py` | `10 of 10 match` |\n| `cc-8` | `grep x f \\| wc -l` | `7` |\n\nThe `cc-7` task is next.",
+			want: []string{"python3 /tmp/a.py", "grep x f | wc -l"},
+		},
+		{
+			name: "table without a command column is skipped",
+			text: "| Task | File |\n|---|---|\n| `cc-7` | `main.go` |",
+			want: nil,
+		},
+		{
 			name: "bang prefix of a fenced command is stripped",
 			text: "```\n! herdr plugin install x \\\n  --flag\n```",
 			want: []string{"herdr plugin install x \\\n  --flag"},
