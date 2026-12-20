@@ -55,18 +55,37 @@ func TestRenderStripsControlCharacters(t *testing.T) {
 
 func TestChoice(t *testing.T) {
 	tests := []struct {
-		key  byte
-		want int
+		key   byte
+		want  int
+		strip bool
 	}{
-		{'a', 0},
-		{'s', 1},
-		{'\r', 0},
-		{'d', -1},
-		{'Z', -1},
+		{'a', 0, false},
+		{'s', 1, false},
+		{'A', 0, true},
+		{'S', 1, true},
+		{'\r', 0, false},
+		{'d', -1, false},
+		{'D', -1, true},
+		{'1', -1, false},
 	}
 	for _, tt := range tests {
-		if got := choice(tt.key, 2); got != tt.want {
-			t.Errorf("choice(%q) = %d, want %d", tt.key, got, tt.want)
+		got, strip := choice(tt.key, 2)
+		if got != tt.want || (got >= 0 && strip != tt.strip) {
+			t.Errorf("choice(%q) = %d, %v, want %d, %v", tt.key, got, strip, tt.want, tt.strip)
+		}
+	}
+}
+
+func TestStripBang(t *testing.T) {
+	tests := map[string]string{
+		"! aws sso login":       "aws sso login",
+		"! a \\\n  --flag\n! b": "a \\\n  --flag\nb",
+		"make test":             "make test",
+		"echo hi! there\n!b":    "echo hi! there\n!b",
+	}
+	for in, want := range tests {
+		if got := stripBang(in); got != want {
+			t.Errorf("stripBang(%q) = %q, want %q", in, got, want)
 		}
 	}
 }

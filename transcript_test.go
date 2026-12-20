@@ -68,14 +68,14 @@ func TestAssistantTextsReadsOnlyTheTail(t *testing.T) {
 func TestCommandsNewestFirst(t *testing.T) {
 	texts := []string{"Run `! old`.", "Run `! mid`.\n```sh\nnew\n```"}
 	got := commandsNewestFirst(texts, 10)
-	if want := []string{"mid", "new", "old"}; !reflect.DeepEqual(got, want) {
+	if want := []string{"! mid", "new", "! old"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("commandsNewestFirst() = %q, want %q", got, want)
 	}
 	if got := commandsNewestFirst(texts, 2); len(got) != 2 {
 		t.Errorf("limit not applied: %q", got)
 	}
 	again := commandsNewestFirst([]string{"Run `! a`.", "Run `! a`."}, 10)
-	if want := []string{"a"}; !reflect.DeepEqual(again, want) {
+	if want := []string{"! a"}; !reflect.DeepEqual(again, want) {
 		t.Errorf("duplicates across messages = %q, want %q", again, want)
 	}
 }

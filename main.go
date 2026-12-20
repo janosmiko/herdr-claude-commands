@@ -112,10 +112,14 @@ func pick(h herdr) error {
 		if n == 0 || buf[0] == 0x1b || buf[0] == 0x03 {
 			return nil
 		}
-		if i := choice(buf[0], shown); i >= 0 {
-			fmt.Print(osc52(cmds[i]))
+		if i, strip := choice(buf[0], shown); i >= 0 {
+			cmd := cmds[i]
+			if strip {
+				cmd = stripBang(cmd)
+			}
+			fmt.Print(osc52(cmd))
 			msg := "Copied the command"
-			if n := strings.Count(cmds[i], "\n") + 1; n > 1 {
+			if n := strings.Count(cmd, "\n") + 1; n > 1 {
 				msg += fmt.Sprintf(" (%d lines)", n)
 			}
 			h.notify(msg)

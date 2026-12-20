@@ -84,16 +84,15 @@ func closeFence(lines []string, from int, marker string) int {
 	return -1
 }
 
-// blockCommand removes the list indent of the fence, the "! " that runs a
-// command inside Claude Code, and any "$ " prompts. A block with prompts mixes
-// commands and output, so only the prompt lines stay.
+// blockCommand removes the list indent of the fence and any "$ " prompts. A
+// block with prompts mixes commands and output, so only the prompt lines stay.
 func blockCommand(body []string, indent int) string {
 	lines := make([]string, 0, len(body))
 	prompted := false
 	for _, l := range body {
 		l = strings.TrimRight(l, " \t\r")
 		n := len(l) - len(strings.TrimLeft(l, " \t"))
-		l = strings.TrimPrefix(l[min(n, indent):], "! ")
+		l = l[min(n, indent):]
 		if strings.HasPrefix(l, "$ ") {
 			prompted = true
 		}
@@ -116,7 +115,8 @@ func inlineCommands(line string) []string {
 	for _, s := range codeSpans(line) {
 		code := strings.TrimSpace(line[s[1]:s[2]])
 		switch {
-		case strings.HasPrefix(code, "! "), strings.HasPrefix(code, "$ "):
+		case strings.HasPrefix(code, "! "):
+		case strings.HasPrefix(code, "$ "):
 			code = strings.TrimSpace(code[2:])
 		// "run" is also a noun, as in "(run `48000811547`)", so an ID does not count.
 		case !runVerb.MatchString(line[:s[0]]) || !commandStart.MatchString(code):
@@ -160,7 +160,7 @@ func cellCommands(cell string) []string {
 	var out []string
 	for _, s := range codeSpans(cell) {
 		code := strings.TrimSpace(cell[s[1]:s[2]])
-		if strings.HasPrefix(code, "! ") || strings.HasPrefix(code, "$ ") {
+		if strings.HasPrefix(code, "$ ") {
 			code = strings.TrimSpace(code[2:])
 		}
 		if code != "" {

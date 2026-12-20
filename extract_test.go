@@ -49,7 +49,7 @@ func TestExtractCommands(t *testing.T) {
 		{
 			name: "bang inline code",
 			text: "1. Run `! aws sso login --profile seetickets`\nNext: run `! aws sso login --profile seetickets`.",
-			want: []string{"aws sso login --profile seetickets"},
+			want: []string{"! aws sso login --profile seetickets"},
 		},
 		{
 			name: "dollar inline code and run verb",
@@ -67,9 +67,9 @@ func TestExtractCommands(t *testing.T) {
 			want: nil,
 		},
 		{
-			name: "bang prefix of a fenced command is stripped",
+			name: "bang prefix of a fenced command is kept",
 			text: "```\n! herdr plugin install x \\\n  --flag\n```",
-			want: []string{"herdr plugin install x \\\n  --flag"},
+			want: []string{"! herdr plugin install x \\\n  --flag"},
 		},
 		{
 			name: "run as a noun before a number is not a command",
@@ -79,12 +79,12 @@ func TestExtractCommands(t *testing.T) {
 		{
 			name: "unclosed fence runs to the end",
 			text: "Run `! first`.\n```bash\necho partial",
-			want: []string{"first", "echo partial"},
+			want: []string{"! first", "echo partial"},
 		},
 		{
 			name: "inline triple backticks are not a fence",
 			text: "Try ```echo hi``` then `! ls`\n```echo hi``` then `! pwd`\nA ``code with ` inside`` and run `make`",
-			want: []string{"ls", "pwd", "make"},
+			want: []string{"! ls", "! pwd", "make"},
 		},
 		{
 			name: "tab-indented fence",
@@ -99,7 +99,7 @@ func TestExtractCommands(t *testing.T) {
 		{
 			name: "order follows the text and duplicates collapse",
 			text: "Run `! a`.\n```sh\nb\n```\nRun `! a` again.",
-			want: []string{"a", "b"},
+			want: []string{"! a", "b"},
 		},
 	}
 	for _, tt := range tests {

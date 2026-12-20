@@ -52,7 +52,7 @@ func TestCommandsOfUsesTheSessionPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"make test", "go vet \\\n  ./..."}; !reflect.DeepEqual(got, want) {
+	if want := []string{"! make test", "go vet \\\n  ./..."}; !reflect.DeepEqual(got, want) {
 		t.Errorf("commandsOf() = %q, want %q", got, want)
 	}
 }

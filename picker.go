@@ -13,7 +13,7 @@ const hints = "asdfghjklqwertyuiopzxcvbnm"
 const previewLines = 4
 
 const (
-	header    = "Press a key to copy its command. Enter copies the newest. Esc closes."
+	header    = "Key: copy. Shift+key: copy without \"! \". Enter: newest. Esc: close."
 	hintStyle = "\x1b[1;33m"
 	dimStyle  = "\x1b[2m"
 	reset     = "\x1b[0m"
@@ -86,16 +86,30 @@ func plural(n int, word string) string {
 	return fmt.Sprintf("%d %ss", n, word)
 }
 
-// choice maps a key to a command index, or -1.
-func choice(key byte, count int) int {
+// choice maps a key to a command index, or -1. An uppercase hint asks for the
+// command without its "! " prefix.
+func choice(key byte, count int) (int, bool) {
 	if key == '\r' || key == '\n' {
-		return 0
+		return 0, false
+	}
+	strip := key >= 'A' && key <= 'Z'
+	if strip {
+		key += 'a' - 'A'
 	}
 	i := strings.IndexByte(hints, key)
 	if i >= count {
-		return -1
+		return -1, strip
 	}
-	return i
+	return i, strip
+}
+
+// stripBang removes the "! " that runs a command inside Claude Code from each line.
+func stripBang(cmd string) string {
+	lines := strings.Split(cmd, "\n")
+	for i, l := range lines {
+		lines[i] = strings.TrimPrefix(l, "! ")
+	}
+	return strings.Join(lines, "\n")
 }
 
 // osc52 is the clipboard write that Herdr forwards from a plugin pane to the

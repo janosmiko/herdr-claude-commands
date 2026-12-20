@@ -2,7 +2,7 @@
 
 A [Herdr](https://herdr.dev) plugin that copies a shell command from the latest Claude Code answers in the focused pane. Multiline commands keep their line breaks.
 
-Press the key, then press the hint letter of the command. The command goes to the clipboard through OSC 52, so it also works over ssh.
+Press the key, then press the hint letter of the command. Press the uppercase hint letter to copy the command without its `! ` prefix. The command goes to the clipboard through OSC 52, so it also works over ssh.
 
 ## What counts as a command
 
