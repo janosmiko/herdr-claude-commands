@@ -17,6 +17,8 @@ const (
 	pluginID = "janosmiko.herdr-claude-commands"
 	// commandsEnv carries the commands from the open action to the popup.
 	commandsEnv = "HERDR_CLAUDE_COMMANDS"
+	// paneEnv carries the pane to paste into, because the popup has the focus.
+	paneEnv = "HERDR_CLAUDE_COMMANDS_PANE"
 )
 
 func main() {
@@ -60,7 +62,7 @@ func open(h herdr) error {
 		"width":      "80%",
 		"height":     "60%",
 		"focus":      true,
-		"env":        map[string]string{commandsEnv: string(data)},
+		"env":        map[string]string{commandsEnv: string(data), paneEnv: ctx.PaneID},
 	}, nil)
 }
 
@@ -112,13 +114,17 @@ func pick(h herdr) error {
 		if n == 0 || buf[0] == 0x1b || buf[0] == 0x03 {
 			return nil
 		}
-		if i, strip := choice(buf[0], shown); i >= 0 {
+		if i, paste := choice(buf[0], shown); i >= 0 {
 			cmd := cmds[i]
-			if strip {
-				cmd = stripBang(cmd)
-			}
 			fmt.Print(osc52(cmd))
 			msg := "Copied the command"
+			if paste {
+				if err := h.paste(os.Getenv(paneEnv), cmd); err != nil {
+					h.notify("Copied the command, but the paste failed: " + err.Error())
+					return err
+				}
+				msg = "Copied and pasted the command"
+			}
 			if n := strings.Count(cmd, "\n") + 1; n > 1 {
 				msg += fmt.Sprintf(" (%d lines)", n)
 			}

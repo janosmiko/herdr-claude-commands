@@ -13,7 +13,7 @@ const hints = "asdfghjklqwertyuiopzxcvbnm"
 const previewLines = 4
 
 const (
-	header    = "Key: copy. Shift+key: copy without \"! \". Enter: newest. Esc: close."
+	header    = "Key: copy. Shift+key: copy and paste. Enter: newest. Esc: close."
 	hintStyle = "\x1b[1;33m"
 	dimStyle  = "\x1b[2m"
 	reset     = "\x1b[0m"
@@ -44,18 +44,19 @@ func render(cmds []string, width, height int) ([]string, int) {
 	return rows, len(cmds)
 }
 
-func commandRows(i int, cmd string, width int) []string {
-	// Answers come from a model, so control characters must not reach the terminal.
-	cmd = strings.Map(func(r rune) rune {
-		if r == '\t' {
-			return ' '
-		}
-		if (r < 0x20 && r != '\n') || (r >= 0x7f && r < 0xa0) {
+// stripControl removes the control characters except tab and newline. Answers
+// come from a model, so an escape sequence must not reach a terminal.
+func stripControl(s string) string {
+	return strings.Map(func(r rune) rune {
+		if (r < 0x20 && r != '\n' && r != '\t') || (r >= 0x7f && r < 0xa0) {
 			return -1
 		}
 		return r
-	}, cmd)
-	lines := strings.Split(cmd, "\n")
+	}, s)
+}
+
+func commandRows(i int, cmd string, width int) []string {
+	lines := strings.Split(strings.ReplaceAll(stripControl(cmd), "\t", " "), "\n")
 	var rows []string
 	for j, l := range lines {
 		if j == previewLines {
@@ -86,30 +87,21 @@ func plural(n int, word string) string {
 	return fmt.Sprintf("%d %ss", n, word)
 }
 
-// choice maps a key to a command index, or -1. An uppercase hint asks for the
-// command without its "! " prefix.
+// choice maps a key to a command index, or -1. An uppercase hint also asks for
+// a paste.
 func choice(key byte, count int) (int, bool) {
 	if key == '\r' || key == '\n' {
 		return 0, false
 	}
-	strip := key >= 'A' && key <= 'Z'
-	if strip {
+	paste := key >= 'A' && key <= 'Z'
+	if paste {
 		key += 'a' - 'A'
 	}
 	i := strings.IndexByte(hints, key)
 	if i >= count {
-		return -1, strip
+		return -1, paste
 	}
-	return i, strip
-}
-
-// stripBang removes the "! " that runs a command inside Claude Code from each line.
-func stripBang(cmd string) string {
-	lines := strings.Split(cmd, "\n")
-	for i, l := range lines {
-		lines[i] = strings.TrimPrefix(l, "! ")
-	}
-	return strings.Join(lines, "\n")
+	return i, paste
 }
 
 // osc52 is the clipboard write that Herdr forwards from a plugin pane to the

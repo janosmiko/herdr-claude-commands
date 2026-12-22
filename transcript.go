@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -193,13 +194,13 @@ func entryText(raw []byte) string {
 	return strings.Join(parts, "\n\n")
 }
 
-// commandsNewestFirst returns up to limit commands, newest answer first. The
-// commands of one answer keep their text order.
+// commandsNewestFirst returns up to limit commands, the last one in the text
+// first. A repeated command takes the place of its last mention.
 func commandsNewestFirst(texts []string, limit int) []string {
 	seen := map[string]bool{}
 	var out []string
 	for i := len(texts) - 1; i >= 0 && len(out) < limit; i-- {
-		for _, c := range extractCommands(texts[i]) {
+		for _, c := range slices.Backward(extractCommands(texts[i])) {
 			if !seen[c] && len(out) < limit {
 				seen[c] = true
 				out = append(out, c)

@@ -79,6 +79,13 @@ func (h herdr) visibleText(id string) (string, error) {
 	return res.Read.Text, err
 }
 
+// paste puts text at the prompt of a pane and does not submit it. It uses
+// pane.send_input because pane.send_text has no bracketed paste, so each newline
+// of a multiline command would act as Enter.
+func (h herdr) paste(id, text string) error {
+	return h.call("pane.send_input", map[string]string{"pane_id": id, "text": stripControl(text)}, nil)
+}
+
 func (h herdr) notify(title string) {
 	_ = h.call("notification.show", map[string]string{"title": title}, nil)
 }

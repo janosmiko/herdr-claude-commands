@@ -10,8 +10,9 @@ import (
 	"testing"
 )
 
-// fakeHerdr answers each request with replies[method] on a unix socket.
-func fakeHerdr(t *testing.T, replies map[string]string) herdr {
+// fakeHerdr answers each request with replies[method] on a unix socket, and
+// copies the request to each of the channels.
+func fakeHerdr(t *testing.T, replies map[string]string, requests ...chan<- string) herdr {
 	t.Helper()
 	dir, err := os.MkdirTemp("", "hc")
 	if err != nil {
@@ -31,6 +32,9 @@ func fakeHerdr(t *testing.T, replies map[string]string) herdr {
 				return
 			}
 			line, _ := bufio.NewReader(conn).ReadBytes('\n')
+			for _, r := range requests {
+				r <- string(line)
+			}
 			var req struct{ Method string }
 			_ = json.Unmarshal(line, &req)
 			_, _ = conn.Write([]byte(replies[req.Method] + "\n"))
@@ -52,7 +56,7 @@ func TestCommandsOfUsesTheSessionPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"! make test", "go vet \\\n  ./..."}; !reflect.DeepEqual(got, want) {
+	if want := []string{"go vet \\\n  ./...", "! make test"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("commandsOf() = %q, want %q", got, want)
 	}
 }
@@ -80,6 +84,31 @@ func TestOpen(t *testing.T) {
 	t.Setenv("HERDR_PLUGIN_CONTEXT_JSON", "")
 	if err := open(fakeHerdr(t, replies)); err == nil {
 		t.Error("open() without a focused pane wants an error")
+	}
+}
+
+func TestPasteSendsOneInputWithoutControlCharacters(t *testing.T) {
+	requests := make(chan string, 1)
+	h := fakeHerdr(t, map[string]string{"pane.send_input": `{"id":"x","result":{"type":"ok"}}`}, requests)
+	if err := h.paste("w1:p1", "! a \\\n\tb\x1b[201~\r"); err != nil {
+		t.Fatal(err)
+	}
+	var req struct {
+		Method string
+		Params struct {
+			PaneID string `json:"pane_id"`
+			Text   string
+			Keys   []string
+		}
+	}
+	if err := json.Unmarshal([]byte(<-requests), &req); err != nil {
+		t.Fatal(err)
+	}
+	if req.Method != "pane.send_input" || req.Params.PaneID != "w1:p1" || len(req.Params.Keys) != 0 {
+		t.Errorf("request = %+v", req)
+	}
+	if want := "! a \\\n\tb[201~"; req.Params.Text != want {
+		t.Errorf("text = %q, want %q", req.Params.Text, want)
 	}
 }
 

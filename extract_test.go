@@ -48,13 +48,23 @@ func TestExtractCommands(t *testing.T) {
 		},
 		{
 			name: "bang inline code",
-			text: "1. Run `! aws sso login --profile seetickets`\nNext: run `! aws sso login --profile seetickets`.",
+			text: "1. Run `! aws sso login --profile seetickets`",
 			want: []string{"! aws sso login --profile seetickets"},
 		},
 		{
 			name: "dollar inline code and run verb",
 			text: "Try `$ npm ci`, then run `npm test`. Execute `make lint` too. The file `main.go` is fine.",
 			want: []string{"npm ci", "npm test", "make lint"},
+		},
+		{
+			name: "inline code with a flag needs no run verb",
+			text: "- **OA-1:** your test of `argocd login argocd.example.com --grpc-web --sso`, `AWS_PROFILE=x aws s3 ls --recursive`, and `git log -n 3`",
+			want: []string{"argocd login argocd.example.com --grpc-web --sso", "AWS_PROFILE=x aws s3 ls --recursive", "git log -n 3"},
+		},
+		{
+			name: "inline code without a command and a flag is skipped",
+			text: "The `--sso` flag, the `non-prod` cluster, `Vim Scrolloff`, `a - b`, and `Use the --sso flag`.",
+			want: nil,
 		},
 		{
 			name: "command column of a table",
@@ -97,9 +107,9 @@ func TestExtractCommands(t *testing.T) {
 			want: nil,
 		},
 		{
-			name: "order follows the text and duplicates collapse",
+			name: "order follows the text",
 			text: "Run `! a`.\n```sh\nb\n```\nRun `! a` again.",
-			want: []string{"! a", "b"},
+			want: []string{"! a", "b", "! a"},
 		},
 	}
 	for _, tt := range tests {

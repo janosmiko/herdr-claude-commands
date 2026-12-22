@@ -15,6 +15,7 @@ var shellLangs = map[string]bool{
 var (
 	runVerb        = regexp.MustCompile(`(?i)\b(run|execute)\s*:?\s*$`)
 	commandStart   = regexp.MustCompile(`^[A-Za-z./~]`)
+	flagCommand    = regexp.MustCompile(`^([a-z./~]|[A-Z_]+=)\S*\s(.*\s)?--?[A-Za-z]`)
 	tableDelimiter = regexp.MustCompile(`^\|?(\s*:?-+:?\s*\|)+\s*(:?-+:?\s*)?$`)
 )
 
@@ -50,7 +51,7 @@ func extractCommands(text string) []string {
 		}
 		i = end
 	}
-	return dedupe(out)
+	return out
 }
 
 func openFence(line string) (indent int, marker, lang string, ok bool) {
@@ -118,6 +119,7 @@ func inlineCommands(line string) []string {
 		case strings.HasPrefix(code, "! "):
 		case strings.HasPrefix(code, "$ "):
 			code = strings.TrimSpace(code[2:])
+		case flagCommand.MatchString(code):
 		// "run" is also a noun, as in "(run `48000811547`)", so an ID does not count.
 		case !runVerb.MatchString(line[:s[0]]) || !commandStart.MatchString(code):
 			continue

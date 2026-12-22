@@ -57,7 +57,7 @@ func TestChoice(t *testing.T) {
 	tests := []struct {
 		key   byte
 		want  int
-		strip bool
+		paste bool
 	}{
 		{'a', 0, false},
 		{'s', 1, false},
@@ -69,23 +69,9 @@ func TestChoice(t *testing.T) {
 		{'1', -1, false},
 	}
 	for _, tt := range tests {
-		got, strip := choice(tt.key, 2)
-		if got != tt.want || (got >= 0 && strip != tt.strip) {
-			t.Errorf("choice(%q) = %d, %v, want %d, %v", tt.key, got, strip, tt.want, tt.strip)
-		}
-	}
-}
-
-func TestStripBang(t *testing.T) {
-	tests := map[string]string{
-		"! aws sso login":       "aws sso login",
-		"! a \\\n  --flag\n! b": "a \\\n  --flag\nb",
-		"make test":             "make test",
-		"echo hi! there\n!b":    "echo hi! there\n!b",
-	}
-	for in, want := range tests {
-		if got := stripBang(in); got != want {
-			t.Errorf("stripBang(%q) = %q, want %q", in, got, want)
+		got, paste := choice(tt.key, 2)
+		if got != tt.want || (got >= 0 && paste != tt.paste) {
+			t.Errorf("choice(%q) = %d, %v, want %d, %v", tt.key, got, paste, tt.want, tt.paste)
 		}
 	}
 }
